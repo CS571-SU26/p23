@@ -1,8 +1,17 @@
 import QuickRollPane from '../QuickRoll/QuickRollPane';
 import RollBuilder from '../RollBuilder/RollBuilder';
 import SavedRollPane from '../SavedRolls/SavedRollPane';
+import React from 'react';
+import { useState } from 'react';
 
 export default function MainLayout() {
+  const [roll, setRoll] = useState('');
+  const [savedRolls, setSavedRolls] = useState([]);
+
+  const handleSaveRoll = (savedRoll) => {
+    setSavedRolls((prev) => [...prev, savedRoll]);
+  };
+
   return (
     <div className="container-fluid p-4">
       <div className="row g-3">
@@ -10,10 +19,10 @@ export default function MainLayout() {
           <QuickRollPane />
         </div>
         <div className="col-md-6">
-          <RollBuilder />
+          <RollBuilder onSaveRoll={handleSaveRoll} />
         </div>
         <div className="col-md-3">
-          <SavedRollPane />
+          <SavedRollPane savedRolls={savedRolls} />
         </div>
       </div>
     </div>

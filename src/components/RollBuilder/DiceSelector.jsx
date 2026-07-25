@@ -1,15 +1,39 @@
-export default function DiceSelector() {
+export default function DiceSelector({ value = { count: 1, dieType: 'd20' }, onChange }) {
+  const handleCountChange = (event) => {
+    onChange?.({ ...value, count: Number(event.target.value) || 1 });
+  };
+
+  const handleDieTypeChange = (event) => {
+    onChange?.({ ...value, dieType: event.target.value });
+  };
+
   return (
-    <div>
-      <label htmlFor="diceSelect" className="form-label">Dice Type</label>
-      <select id="diceSelect" className="form-select">
-        <option>d4</option>
-        <option>d6</option>
-        <option>d8</option>
-        <option>d10</option>
-        <option>d12</option>
-        <option>d20</option>
-        <option>d100</option>
+    <div className="d-flex align-items-center gap-2" style={{ minWidth: 220 }}>
+      <label className="form-label mb-0 text-nowrap">Dice</label>
+
+      <input
+        type="number"
+        min="1"
+        max="100"
+        className="form-control form-control-sm"
+        style={{ width: 60 }}
+        value={value.count}
+        onChange={handleCountChange}
+      />
+
+      <select
+        className="form-select form-select-sm"
+        style={{ width: 80 }}
+        value={value.dieType}
+        onChange={handleDieTypeChange}
+      >
+        <option value="d4">d4</option>
+        <option value="d6">d6</option>
+        <option value="d8">d8</option>
+        <option value="d10">d10</option>
+        <option value="d12">d12</option>
+        <option value="d20">d20</option>
+        <option value="d100">d100</option>
       </select>
     </div>
   );

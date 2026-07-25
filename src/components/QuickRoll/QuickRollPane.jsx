@@ -2,7 +2,7 @@ import Panel from '../Common/Panel';
 import QuickRollButton from './QuickRollButton';
 
 export default function QuickRollPane() {
-  const quickRolls = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100', 'Advantage', 'Disadvantage'];
+  const quickRolls = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
   return (
     <Panel title="Quick Rolls">

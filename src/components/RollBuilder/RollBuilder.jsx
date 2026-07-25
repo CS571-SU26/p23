@@ -1,18 +1,222 @@
 import Panel from '../Common/Panel';
 import DiceSelector from './DiceSelector';
 import ModifierInput from './ModifierInput';
+import DamageTypeSelector from './DamageTypeSelector';
+import { useState } from 'react';
 
-export default function RollBuilder() {
+export default function RollBuilder({ onSaveRoll}) {
+  const [selectedDice, setSelectedDice] = useState({ count: 1, dieType: 'd20' });
+  const [modifier, setModifier] = useState('0');
+  const [damageType, setDamageType] = useState('');
+  const [builderEntries, setBuilderEntries] = useState([]);
+  const [rollMessage, setRollMessage] = useState('');
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [saveTitle, setSaveTitle] = useState('');
+
+ const formatEntry = (entry) => {
+    const modifierValue = Number(entry.modifier) || 0;
+    const modifierDisplay =
+      modifierValue === 0 ? '' : `${modifierValue > 0 ? '+' : ''}${modifierValue}`;
+    const damageText = entry.damageType ? ` ${entry.damageType}` : '';
+
+    return `${entry.count}${entry.dieType}${modifierDisplay}${damageText}`;
+  };
+
+  const handleAddToBuilder = () => {
+    const newEntry = {
+      count: selectedDice.count,
+      dieType: selectedDice.dieType,
+      modifier: Number(modifier) || 0,
+      damageType,
+    };
+
+    if (!newEntry.count || !newEntry.dieType) {
+      return;
+    }
+
+    setBuilderEntries((prev) => [...prev, newEntry]);
+    resetCurrentInputs();
+    setRollMessage('');
+  };
+
+  const handleRoll = () => {
+    const currentEntry = {
+      count: selectedDice.count,
+      dieType: selectedDice.dieType,
+      modifier: Number(modifier) || 0,
+      damageType,
+    };
+
+    const entriesToRoll = builderEntries.length ? builderEntries : [currentEntry];
+
+    const builtExpression = entriesToRoll.map(formatEntry).join(' + ');
+    setRollMessage(`Roll triggered: ${builtExpression}`);
+  };
+
+  const resetCurrentInputs = () => {
+    setSelectedDice({ count: 1, dieType: 'd20' });
+    setModifier('0');
+    setDamageType('');
+    setRollMessage('');
+  };
+
+  const clearBuilderAndInputs = () => {
+    setBuilderEntries([]);
+    setRollMessage('');
+    setSelectedDice({ count: 1, dieType: 'd20' });
+    setModifier('0');
+    setDamageType('');
+  };
+
+  const handleSaveRoll = () => {
+    const trimmedTitle = saveTitle.trim();
+    if (!trimmedTitle || builderEntries.length === 0) return;
+
+    const newSavedRoll = {
+      id: Date.now(),
+      title: trimmedTitle,
+      entries: builderEntries.map((entry) => ({ ...entry })),
+    };
+
+    console.log("Rollbuilder emitting saved roll ->", newSavedRoll);
+
+    // send saved roll to parent; parent owns savedRolls state and rendering
+    onSaveRoll?.(newSavedRoll);
+
+    // clear builder + modal on successful save
+    clearBuilderAndInputs();
+    setSaveTitle('');
+    setShowSaveModal(false);
+  };
+
   return (
     <Panel title="Roll Builder">
-      <div className="mb-3">
-        <DiceSelector />
+     <div className="d-flex flex-wrap gap-3 align-items-end">
+        <div className="mb-3">
+          <DiceSelector value={selectedDice} onChange={setSelectedDice} />
+        </div>
+
+        <div className="mb-3">
+          <ModifierInput value={modifier} onChange={setModifier} />
+        </div>
+
+        <div className="mb-3">
+          <DamageTypeSelector value={damageType} onChange={setDamageType} />
+        </div>
+
+        <div className="mb-3">
+          <button
+            type="button"
+            className="btn btn-outline-primary"
+            onClick={handleAddToBuilder}
+          >
+            Add to Builder
+          </button>
+        </div>
       </div>
-      <div className="mb-3">
-        <ModifierInput />
+
+      <div className="border rounded p-4 bg-light">
+        <div className="d-flex justify-content-between align-items-start mb-3">
+          <strong>Expression Builder</strong>
+          <button
+            type="button"
+            className="btn btn-link p-0 text-success"
+            title="Save Roll"
+            onClick={() => setShowSaveModal(true)}
+            disabled={builderEntries.length === 0}
+            style={{ fontSize: '1.3rem', lineHeight: 1 }}
+          >
+            +
+          </button>
+        </div>
+
+        <div className="mt-2">
+          {builderEntries.length > 0 ? (
+            <>
+              {builderEntries.map((entry, index) => (
+                <div key={`${entry.count}${entry.dieType}-${index}`}>
+                  {index + 1}. {formatEntry(entry)}
+                </div>
+              ))}
+
+              <div className="mt-2 fw-bold">
+                Overall: {builderEntries.map(formatEntry).join(' + ')}
+              </div>
+            </>
+          ) : (
+            <div className="text-muted">
+              Add one or more expressions to build the roll.
+            </div>
+          )}
+        </div>
+
+        {rollMessage ? (
+          <div className="alert alert-success py-2 mb-3">{rollMessage}</div>
+        ) : null}
+
+        <button type="button" className="btn btn-primary" onClick={handleRoll}>
+          Trigger Roll
+        </button>
+
+        <button type="button" className="btn btn-outline-secondary" onClick={resetCurrentInputs}>
+          Reset
+        </button>
+
+        {/* plain save button moved into Expression Builder header */}
       </div>
-      <div className="border rounded p-4 bg-light text-center">
-        <p className="text-muted">Roll Expression Builder - Coming Soon</p>
+
+      <div>
+        {showSaveModal ? (
+          <div
+            className="modal d-block"
+            tabIndex="-1"
+            role="dialog"
+            style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}
+          >
+            <div className="modal-dialog" role="document">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h5 className="modal-title">Save Roll</h5>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => {
+                      setShowSaveModal(false);
+                      setSaveTitle('');
+                    }}
+                  />
+                </div>
+
+                <div className="modal-body">
+                  <label className="form-label">Roll Title</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={saveTitle}
+                    onChange={(e) => setSaveTitle(e.target.value)}
+                    placeholder="e.g. Fireball Combo"
+                  />
+                </div>
+
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => {
+                      setShowSaveModal(false);
+                      setSaveTitle('');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={handleSaveRoll}>
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Panel>
   );

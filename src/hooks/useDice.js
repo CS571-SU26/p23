@@ -1,7 +1,11 @@
-// TODO: Implement dice rolling logic
+import { useContext } from 'react';
+import { DiceContext } from '../context/DiceContext.jsx';
+
 export function useDice() {
-  return {
-    roll: () => {},
-    result: null,
-  };
+  const context = useContext(DiceContext);
+  if (!context) {
+    throw new Error('useDice must be used within a DiceProvider');
+  }
+
+  return context;
 }

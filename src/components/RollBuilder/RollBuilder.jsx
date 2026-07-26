@@ -3,6 +3,8 @@ import DiceSelector from './DiceSelector';
 import ModifierInput from './ModifierInput';
 import DamageTypeSelector from './DamageTypeSelector';
 import { useState } from 'react';
+import { useDice } from '../../hooks/useDice';
+import { canCriticalRoll } from '../../utils/rollUtils';
 
 export default function RollBuilder({ onSaveRoll}) {
   const [selectedDice, setSelectedDice] = useState({ count: 1, dieType: 'd20' });
@@ -10,8 +12,10 @@ export default function RollBuilder({ onSaveRoll}) {
   const [damageType, setDamageType] = useState('');
   const [builderEntries, setBuilderEntries] = useState([]);
   const [rollMessage, setRollMessage] = useState('');
+  const [isCritical, setIsCritical] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveTitle, setSaveTitle] = useState('');
+  const { rollDice } = useDice();
 
  const formatEntry = (entry) => {
     const modifierValue = Number(entry.modifier) || 0;
@@ -39,7 +43,7 @@ export default function RollBuilder({ onSaveRoll}) {
     setRollMessage('');
   };
 
-  const handleRoll = () => {
+  const handleRoll = async () => {
     const currentEntry = {
       count: selectedDice.count,
       dieType: selectedDice.dieType,
@@ -48,9 +52,17 @@ export default function RollBuilder({ onSaveRoll}) {
     };
 
     const entriesToRoll = builderEntries.length ? builderEntries : [currentEntry];
+    if (!entriesToRoll.length || entriesToRoll.some((entry) => !entry.count || !entry.dieType)) {
+      return;
+    }
 
     const builtExpression = entriesToRoll.map(formatEntry).join(' + ');
-    setRollMessage(`Roll triggered: ${builtExpression}`);
+    setRollMessage(`Rolling: ${builtExpression}${isCritical ? ' as critical' : ''}`);
+
+    const result = await rollDice({ entries: entriesToRoll, critical: isCritical });
+    if (result) {
+      setRollMessage(`Roll complete: ${builtExpression} = ${result.total}${result.critical ? ' (critical)' : ''}`);
+    }
   };
 
   const resetCurrentInputs = () => {
@@ -66,6 +78,7 @@ export default function RollBuilder({ onSaveRoll}) {
     setSelectedDice({ count: 1, dieType: 'd20' });
     setModifier('0');
     setDamageType('');
+    setIsCritical(false);
   };
 
   const handleSaveRoll = () => {
@@ -88,6 +101,16 @@ export default function RollBuilder({ onSaveRoll}) {
     setSaveTitle('');
     setShowSaveModal(false);
   };
+
+  const currentEntry = {
+    count: selectedDice.count,
+    dieType: selectedDice.dieType,
+    modifier: Number(modifier) || 0,
+    damageType,
+  };
+
+  const entriesToRoll = builderEntries.length ? builderEntries : [currentEntry];
+  const criticalEligible = canCriticalRoll(entriesToRoll);
 
   return (
     <Panel title="Roll Builder">
@@ -138,7 +161,7 @@ export default function RollBuilder({ onSaveRoll}) {
                   {index + 1}. {formatEntry(entry)}
                 </div>
               ))}
-
+ 
               <div className="mt-2 fw-bold">
                 Overall: {builderEntries.map(formatEntry).join(' + ')}
               </div>
@@ -150,10 +173,24 @@ export default function RollBuilder({ onSaveRoll}) {
           )}
         </div>
 
+        <div className="mt-3 mb-3 form-check">
+          <input
+            id="criticalToggle"
+            type="checkbox"
+            className="form-check-input"
+            checked={isCritical}
+            onChange={(e) => setIsCritical(e.target.checked)}
+            disabled={!criticalEligible}
+          />
+          <label className="form-check-label" htmlFor="criticalToggle">
+            Roll as a critical
+          </label>
+        </div>
+ 
         {rollMessage ? (
           <div className="alert alert-success py-2 mb-3">{rollMessage}</div>
         ) : null}
-
+ 
         <button type="button" className="btn btn-primary" onClick={handleRoll}>
           Trigger Roll
         </button>

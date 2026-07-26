@@ -195,7 +195,7 @@ export default function RollBuilder({ onSaveRoll}) {
           Trigger Roll
         </button>
 
-        <button type="button" className="btn btn-outline-secondary" onClick={resetCurrentInputs}>
+        <button type="button" className="btn btn-outline-secondary" onClick={clearBuilderAndInputs}>
           Reset
         </button>
 

@@ -25,12 +25,9 @@ export default function ResultPane() {
             <div className="ps-2">
               {lastRoll.groups.map((group, index) => (
                 <div key={`${group.notation}-${index}`}>
-                  <span className="fw-semibold">
-                    {group.damageType || 'Untyped'}
-                  </span>
+                  <span className="fw-semibold">{group.damageType || 'Untyped'}</span>
                   : {group.notation} =&nbsp;
-                  {group.valueExpression} =&nbsp;
-                  <strong>{group.total}</strong>
+                  <strong>{group.valueExpression}</strong>
                 </div>
               ))}
             </div>

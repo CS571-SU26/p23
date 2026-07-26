@@ -41,11 +41,6 @@ export default function SavedRollCard({ roll }) {
           <label className="form-check-label" htmlFor={`critical-${roll.id}`}>
             Roll as a critical
           </label>
-          {!criticalEligible ? (
-            <div className="form-text text-muted">
-              Critical rolls are only valid when all dice are smaller than d20.
-            </div>
-          ) : null}
         </div>
 
         <button

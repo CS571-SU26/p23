@@ -51,10 +51,31 @@ export function DiceProvider({ children }) {
     };
   }, []);
 
+  const normalizeRollResults = (results) => {
+    const rawResults = Array.isArray(results) ? results : [];
+    if (!rawResults.length) return [];
+
+    const first = rawResults[0];
+    if (first && typeof first === 'object' && 'groupId' in first) {
+      const grouped = rawResults.reduce((acc, roll) => {
+        const groupKey = roll.groupId ?? 'default';
+        if (!acc.has(groupKey)) {
+          acc.set(groupKey, { rolls: [] });
+        }
+        acc.get(groupKey).rolls.push(roll);
+        return acc;
+      }, new Map());
+      return Array.from(grouped.values());
+    }
+
+    return rawResults;
+  };
+
   const parseResults = (results, request) => {
     const multiplier = request.critical ? 2 : 1;
+    const normalizedResults = normalizeRollResults(results);
 
-    const groups = results.map((resultGroup, index) => {
+    const groups = normalizedResults.map((resultGroup, index) => {
       const entry = request.entries[index] || {};
       const rawRolls = Array.isArray(resultGroup.rolls)
         ? resultGroup.rolls
@@ -88,8 +109,8 @@ export function DiceProvider({ children }) {
         : `${expressionDetail} = ${baseTotal}`;
 
       return {
-        notation: buildDiceNotation(entry),
-        damageType: entry.damageType || '',
+        notation: resultGroup.notation || buildDiceNotation(entry),
+        damageType: entry.damageType || resultGroup.damageType || '',
         modifier,
         individualDice,
         baseTotal,

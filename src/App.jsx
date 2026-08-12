@@ -153,6 +153,7 @@ export default function App() {
           accept="application/json,.json"
           style={{ display: 'none' }}
           onChange={handleFileChange}
+          aria-label="Import saved rolls JSON file"
         />
 
         {/* Export confirmation modal */}
@@ -160,29 +161,31 @@ export default function App() {
           <>
             <div className="modal-backdrop fade show" />
 
-            <div className="modal d-block" tabIndex={-1} role="dialog" style={{ zIndex: 1060 }}>
+            <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="export-saved-rolls-title" style={{ zIndex: 1060 }}>
               <div className="modal-dialog" role="document">
                 <div className="modal-content">
                   <div className="modal-header">
-                    <h5 className="modal-title">Export Saved Rolls</h5>
-                    <button type="button" className="btn-close" aria-label="Close" onClick={cancelExport} />
+                    <h5 className="modal-title" id="export-saved-rolls-title">Export Saved Rolls</h5>
+                    <button type="button" className="btn-close" aria-label="Close export dialog" onClick={cancelExport} />
                   </div>
                   <div className="modal-body">
                     <p>Confirm export and choose a filename. The download will start when you click Download.</p>
-                    <label className="form-label">Filename</label>
+                    <label htmlFor="export-filename-input" className="form-label">Filename</label>
                     <input
+                      id="export-filename-input"
                       className="form-control mb-2"
                       value={exportFilename}
                       onChange={(e) => setExportFilename(e.target.value)}
+                      aria-label="Export file name"
                     />
                     <label className="form-label">Preview (truncated)</label>
                     <pre style={{ maxHeight: '200px', overflow: 'auto', background: '#f8f9fa', padding: '8px' }}>{exportJson}</pre>
                   </div>
                   <div className="modal-footer">
-                    <button type="button" className="btn btn-secondary" onClick={cancelExport}>
+                    <button type="button" className="btn btn-secondary" onClick={cancelExport} aria-label="Cancel export">
                       Cancel
                     </button>
-                    <button type="button" className="btn btn-primary" onClick={performDownload}>
+                    <button type="button" className="btn btn-primary" onClick={performDownload} aria-label="Download saved rolls JSON file">
                       Download
                     </button>
                   </div>

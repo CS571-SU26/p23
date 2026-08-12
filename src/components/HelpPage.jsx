@@ -2,8 +2,8 @@ import React from 'react';
 
 export default function HelpPage() {
   return (
-    <div className="container p-4">
-      <h2>Dice Roller — Help</h2>
+    <main className="container p-4" aria-labelledby="help-page-title">
+      <h2 id="help-page-title">Dice Roller — Help</h2>
       <p className="text-muted">Quick guide to using the Dice Roller app.</p>
 
       <h4>Rolling Dice</h4>
@@ -58,6 +58,6 @@ export default function HelpPage() {
 
       <hr />
       <p className="small text-muted">If something doesn't behave as described, please report the steps to reproduce.</p>
-    </div>
+    </main>
   );
 }

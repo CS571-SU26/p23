@@ -52,6 +52,7 @@ export default function SavedRollCard({ roll }) {
             onChange={(e) => setIsCritical(e.target.checked)}
             disabled={!criticalEligible}
             style={{ transform: 'scale(0.95)' }}
+            aria-label={`Roll saved entry ${roll.title} as a critical hit`}
           />
         </div>
         <label className="form-check-label mb-0 ms-2" htmlFor={`critical-${roll.id}`} style={{ fontSize: '0.9rem' }}>
@@ -64,6 +65,7 @@ export default function SavedRollCard({ roll }) {
           onClick={handleRoll}
           disabled={!isReady || (isCritical && !criticalEligible)}
           style={{ fontSize: '0.9rem', padding: '0.25rem 0.6rem' }}
+          aria-label={`Roll saved entry ${roll.title}`}
         >
           Roll
         </button>

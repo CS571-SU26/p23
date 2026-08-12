@@ -132,7 +132,7 @@ export function DiceProvider({ children }) {
     };
   };
 
-  const rollDice = async ({ entries, critical = false }) => {
+  const rollDice = async ({ entries, critical = false, critType = null, critDie = null }) => {
     if (!diceBoxRef.current || !isReady) {
       setError('Dice engine is not ready yet.');
       return null;
@@ -145,12 +145,111 @@ export function DiceProvider({ children }) {
       damageType: String(entry.damageType || '').trim(),
     }));
 
+    const baseCritical = Boolean(critical) && canCriticalRoll(normalizedEntries);
     const request = {
       entries: normalizedEntries,
-      critical: Boolean(critical) && canCriticalRoll(normalizedEntries),
+      critical: baseCritical,
+      critType: critType || null,
+      critDie: critDie || null,
     };
 
     try {
+      // If there's a special crit modifier and it's a critical roll, perform modified rolling
+      if (baseCritical && (request.critType === 'fatal' || request.critType === 'deadly')) {
+        // find first eligible entry index (slashing, bludgeoning, piercing)
+        // find first eligible entry: slashing, bludgeoning, or piercing (case-insensitive, allow variations)
+        const eligibleIndex = normalizedEntries.findIndex((e) => {
+          const dt = String(e.damageType || '').toLowerCase();
+          return /(slashing|bludgeoning|piercing)/.test(dt);
+        });
+
+        // Build entries for the doubled part (copy of normalized entries)
+        let doubledEntries = normalizedEntries.map((e) => ({ ...e }));
+
+        if (eligibleIndex !== -1 && request.critType === 'fatal') {
+          // replace the die type on the first eligible entry with the fatal die (use provided critDie like 'd12')
+          doubledEntries[eligibleIndex] = { ...doubledEntries[eligibleIndex], dieType: String(request.critDie) };
+        }
+
+        const doubledNotations = doubledEntries.map(buildDiceNotation);
+        const doubledResults = await diceBoxRef.current.roll(doubledNotations);
+        const parsedDoubled = parseResults(doubledResults, { entries: doubledEntries, critical: false });
+
+        // compute doubled groups by doubling each group's baseTotal/total
+        const doubledGroups = parsedDoubled.groups.map((g) => {
+          const diceExpr = Array.isArray(g.individualDice) && g.individualDice.length ? g.individualDice.join(' + ') : '0';
+          const modifierExpr = g.modifier ? ` ${g.modifier >= 0 ? '+' : '-'} ${Math.abs(g.modifier)}` : '';
+          const base = (g.baseTotal || 0);
+          const doubledBase = base * 2;
+          const doubledTotal = (g.total || 0) * 2;
+          return {
+            notation: g.notation || '',
+            damageType: g.damageType || '',
+            modifier: g.modifier || 0,
+            individualDice: g.individualDice || [],
+            baseTotal: doubledBase,
+            total: doubledTotal,
+            valueExpression: `${diceExpr}${modifierExpr} = ${base} * 2 = ${doubledTotal}`,
+          };
+        });
+
+        // compute extra dice for fatal or deadly (these are NOT doubled)
+        let extraGroup = null;
+        if (eligibleIndex !== -1) {
+          const primary = normalizedEntries[eligibleIndex];
+          if (request.critType === 'fatal') {
+            // one extra die of critDie
+            const extraCount = 1;
+            const extraNotation = `${extraCount}${String(request.critDie)}`;
+            const extraResults = await diceBoxRef.current.roll([extraNotation]);
+            const parsedExtra = parseResults(extraResults, { entries: [{ count: extraCount, dieType: String(request.critDie), modifier: 0, damageType: primary.damageType }], critical: false });
+            extraGroup = parsedExtra.groups[0] || null;
+          } else if (request.critType === 'deadly') {
+            const primaryCount = Number(primary.count) || 1;
+            // deadly mapping: base 1 or 2 -> +1, base 3 -> +2, base 4 -> +3, cap 3
+            const extraCount = Math.min(3, Math.max(1, primaryCount - 1));
+            if (extraCount > 0) {
+              const extraNotation = `${extraCount}${String(request.critDie)}`;
+              const extraResults = await diceBoxRef.current.roll([extraNotation]);
+              const parsedExtra = parseResults(extraResults, { entries: [{ count: extraCount, dieType: String(request.critDie), modifier: 0, damageType: primary.damageType }], critical: false });
+              extraGroup = parsedExtra.groups[0] || null;
+            }
+          }
+        }
+
+        // combine groups: doubledGroups (doubled) plus extraGroup (if any)
+        const combinedGroups = [...doubledGroups];
+        if (extraGroup) {
+          combinedGroups.push({
+            notation: extraGroup.notation || (request.critDie ? `1${request.critDie}` : 'extra'),
+            damageType: extraGroup.damageType || '',
+            modifier: 0,
+            individualDice: extraGroup.individualDice || [],
+            baseTotal: extraGroup.baseTotal || 0,
+            total: extraGroup.total || 0,
+            valueExpression: extraGroup.valueExpression || `${Array.isArray(extraGroup.individualDice) ? extraGroup.individualDice.join(' + ') : ''} = ${extraGroup.total || 0}`,
+          });
+        }
+
+        const combinedBaseTotal = combinedGroups.reduce((s, g) => s + (g.baseTotal || 0), 0);
+        const combinedTotal = combinedGroups.reduce((s, g) => s + (g.total || 0), 0);
+
+        const finalParsed = {
+          expression: buildExpression(normalizedEntries),
+          groups: combinedGroups,
+          baseTotal: combinedBaseTotal,
+          total: combinedTotal,
+          critical: true,
+          requestedAt: Date.now(),
+        };
+
+        setLastRoll(finalParsed);
+        return finalParsed;
+        setLastRoll(finalParsed);
+        return finalParsed;
+      }
+
+      // default (no special crit handling) — roll once and parse normally (parseResults will apply doubling when request.critical true)
       const notations = request.entries.map(buildDiceNotation);
       const results = await diceBoxRef.current.roll(notations);
       const parsed = parseResults(results, request);

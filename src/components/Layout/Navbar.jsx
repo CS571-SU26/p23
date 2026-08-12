@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function Navbar({ onExport, onImport }) {
+export default function Navbar({ onExport, onImport, onNavigate }) {
   const [query, setQuery] = useState('');
 
   function handleSubmit(event) {
@@ -35,18 +35,18 @@ export default function Navbar({ onExport, onImport }) {
 
         <div className="collapse navbar-collapse justify-content-start" id="navbarMenu">
           <div className="navbar-nav w-100 text-start">
-            <a className="nav-link" href="#home">
+            <button type="button" className="nav-link btn btn-link text-start" onClick={() => onNavigate?.('home')}>
               Home
-            </a>
+            </button>
             <button type="button" className="nav-link btn btn-link text-start" onClick={onExport}>
               Export Saved Rolls
             </button>
             <button type="button" className="nav-link btn btn-link text-start" onClick={onImport}>
               Import Saved Rolls
             </button>
-            <a className="nav-link" href="#help">
+            <button type="button" className="nav-link btn btn-link text-start" onClick={() => onNavigate?.('help')}>
               Help
-            </a>
+            </button>
           </div>
         </div>
 

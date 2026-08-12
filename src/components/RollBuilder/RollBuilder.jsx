@@ -15,6 +15,9 @@ export default function RollBuilder({ onSaveRoll}) {
   const [isCritical, setIsCritical] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveTitle, setSaveTitle] = useState('');
+  // new critical modifier state
+  const [critType, setCritType] = useState(null); // null | 'fatal' | 'deadly'
+  const [critDie, setCritDie] = useState('d12');
   const { rollDice } = useDice();
 
  const formatEntry = (entry) => {
@@ -59,7 +62,7 @@ export default function RollBuilder({ onSaveRoll}) {
     const builtExpression = entriesToRoll.map(formatEntry).join(' + ');
     setRollMessage(`Rolling: ${builtExpression}${isCritical ? ' as critical' : ''}`);
 
-    const result = await rollDice({ entries: entriesToRoll, critical: isCritical });
+    const result = await rollDice({ entries: entriesToRoll, critical: isCritical, critType: critType, critDie: critDie });
     if (result) {
       setRollMessage(`Roll complete: ${builtExpression} = ${result.total}${result.critical ? ' (critical)' : ''}`);
     }
@@ -89,6 +92,9 @@ export default function RollBuilder({ onSaveRoll}) {
       id: Date.now(),
       title: trimmedTitle,
       entries: builderEntries.map((entry) => ({ ...entry })),
+      // include critical modifier settings on saved roll
+      critType: critType || null,
+      critDie: critType ? critDie : null,
     };
 
     console.log("Rollbuilder emitting saved roll ->", newSavedRoll);
@@ -111,6 +117,7 @@ export default function RollBuilder({ onSaveRoll}) {
 
   const entriesToRoll = builderEntries.length ? builderEntries : [currentEntry];
   const criticalEligible = canCriticalRoll(entriesToRoll);
+  const critLabel = critType ? `${critType.charAt(0).toUpperCase() + critType.slice(1)} ${critDie || ''}`.trim() : null;
 
   return (
     <Panel title="Roll Builder">
@@ -125,6 +132,58 @@ export default function RollBuilder({ onSaveRoll}) {
 
         <div className="mb-3">
           <DamageTypeSelector value={damageType} onChange={setDamageType} />
+        </div>
+
+        <div className="mb-3">
+          <label className="form-label mb-1">Critical modifier</label>
+          <div className="d-flex gap-2 align-items-center">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="critType"
+                id="crit-none"
+                checked={!critType}
+                onChange={() => setCritType(null)}
+              />
+              <label className="form-check-label" htmlFor="crit-none">None</label>
+            </div>
+
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="critType"
+                id="crit-fatal"
+                checked={critType === 'fatal'}
+                onChange={() => setCritType('fatal')}
+              />
+              <label className="form-check-label" htmlFor="crit-fatal">Fatal</label>
+            </div>
+
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="critType"
+                id="crit-deadly"
+                checked={critType === 'deadly'}
+                onChange={() => setCritType('deadly')}
+              />
+              <label className="form-check-label" htmlFor="crit-deadly">Deadly</label>
+            </div>
+
+            {critType ? (
+              <select className="form-select form-select-sm ms-2" value={critDie} onChange={(e) => setCritDie(e.target.value)} style={{ width: 'auto' }}>
+                <option value="d4">d4</option>
+                <option value="d6">d6</option>
+                <option value="d8">d8</option>
+                <option value="d10">d10</option>
+                <option value="d12">d12</option>
+                <option value="d20">d20</option>
+              </select>
+            ) : null}
+          </div>
         </div>
 
         <div className="mb-3">
@@ -183,7 +242,7 @@ export default function RollBuilder({ onSaveRoll}) {
             disabled={!criticalEligible}
           />
           <label className="form-check-label" htmlFor="criticalToggle">
-            Roll as a critical
+            Roll as a critical {critLabel ? <small className="text-muted ms-2">({critLabel})</small> : null}
           </label>
         </div>
  

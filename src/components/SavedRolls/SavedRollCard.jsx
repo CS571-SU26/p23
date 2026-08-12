@@ -6,6 +6,7 @@ export default function SavedRollCard({ roll }) {
   const { rollDice, isReady } = useDice();
   const [isCritical, setIsCritical] = useState(false);
   const criticalEligible = canCriticalRoll(roll.entries);
+  const critLabel = roll.critType ? `${roll.critType.charAt(0).toUpperCase() + roll.critType.slice(1)} ${roll.critDie || ''}`.trim() : null;
 
   const formatEntry = (entry) => {
     const modifierValue = Number(entry.modifier) || 0;
@@ -16,20 +17,33 @@ export default function SavedRollCard({ roll }) {
   };
 
   const handleRoll = async () => {
-    await rollDice({ entries: roll.entries, critical: isCritical && criticalEligible });
+    await rollDice({ entries: roll.entries, critical: isCritical && criticalEligible, critType: roll.critType, critDie: roll.critDie });
   };
 
   return (
-    <div className="card p-3" style={{ minWidth: 220 }}>
-      <div className="fw-bold">{roll.title}</div>
-      <div className="small text-muted mt-2">
+    <div className="card p-2" style={{overflow: 'visible' }}>
+      <div className="fw-bold" style={{ fontSize: '0.95rem', lineHeight: 1 }}>
+        {roll.title}
+        {critLabel ? (
+          <small className="text-muted ms-2" style={{ fontSize: '0.85rem' }}>({critLabel})</small>
+        ) : null}
+      </div>
+
+      <div className="small text-muted mt-1" style={{ fontSize: '0.9rem', lineHeight: 1.1 }}>
         {roll.entries.map((entry, index) => (
+          // show full entry, allow wrapping so users see everything
           <div key={`${roll.id}-${index}`}>{formatEntry(entry)}</div>
         ))}
       </div>
 
-      <div className="mt-3">
-        <div className="form-check mb-2">
+      {critLabel ? (
+        <div className="mt-1">
+          <span className="badge bg-warning text-dark" style={{ fontSize: '0.8rem' }}>{critLabel}</span>
+        </div>
+      ) : null}
+
+      <div className="mt-2 d-flex align-items-center">
+        <div className="form-check mb-0">
           <input
             id={`critical-${roll.id}`}
             className="form-check-input"
@@ -37,17 +51,19 @@ export default function SavedRollCard({ roll }) {
             checked={isCritical}
             onChange={(e) => setIsCritical(e.target.checked)}
             disabled={!criticalEligible}
+            style={{ transform: 'scale(0.95)' }}
           />
-          <label className="form-check-label" htmlFor={`critical-${roll.id}`}>
-            Roll as a critical
-          </label>
         </div>
+        <label className="form-check-label mb-0 ms-2" htmlFor={`critical-${roll.id}`} style={{ fontSize: '0.9rem' }}>
+          Roll as a critical
+        </label>
 
         <button
           type="button"
-          className="btn btn-sm btn-primary w-100"
+          className="btn btn-sm btn-primary ms-auto"
           onClick={handleRoll}
           disabled={!isReady || (isCritical && !criticalEligible)}
+          style={{ fontSize: '0.9rem', padding: '0.25rem 0.6rem' }}
         >
           Roll
         </button>

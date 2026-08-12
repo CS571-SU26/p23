@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
 import Navbar from './components/Layout/Navbar';
 import MainLayout from './components/Layout/MainLayout';
+import HelpPage from './components/HelpPage';
 import DiceTray from './components/DiceTray/DiceTray';
 import { DiceProvider } from './context/DiceContext.jsx';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { useEffect } from 'react';
 
 export default function App() {
   const [savedRolls, setSavedRolls] = useState([]);
@@ -103,12 +105,46 @@ export default function App() {
     setSavedRolls((prev) => [...prev, newRoll]);
   }
 
+  // simple routing using location.hash (home | help)
+  const [route, setRoute] = useState(() => {
+    const h = (window.location.hash || '').replace(/^#/, '');
+    return h === 'help' ? 'help' : 'home';
+  });
+
+  useEffect(() => {
+    function onHashChange() {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      setRoute(h === 'help' ? 'help' : 'home');
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  function navigate(to) {
+    const next = to === 'help' ? 'help' : 'home';
+    setRoute(next);
+    try {
+      window.location.hash = `#${next}`;
+    } catch (e) {
+      // ignore
+    }
+  }
+
   return (
     <DiceProvider>
       <div className="d-flex flex-column min-vh-100">
-        <Navbar onExport={exportSavedRolls} onImport={importSavedRolls} />
-        <MainLayout savedRolls={savedRolls} onSaveRoll={handleSaveRoll} setSavedRolls={setSavedRolls} />
-        <DiceTray />
+        <Navbar onExport={exportSavedRolls} onImport={importSavedRolls} onNavigate={navigate} />
+
+        {route === 'help' ? (
+          <div className="flex-grow-1">
+            <HelpPage />
+          </div>
+        ) : (
+          <>
+            <MainLayout savedRolls={savedRolls} onSaveRoll={handleSaveRoll} setSavedRolls={setSavedRolls} />
+            <DiceTray />
+          </>
+        )}
 
         {/* hidden file input used for importing saved rolls */}
         <input
